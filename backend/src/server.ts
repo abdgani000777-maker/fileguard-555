@@ -9,6 +9,7 @@ import path from "path";
 import fs from "fs/promises";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
+import { fileURLToPath } from "url";
 import { z } from "zod";
 import { prisma } from "./prisma.js";
 import { requireAuth, requireAdmin, type AuthRequest } from "./middleware/auth.js";
@@ -255,6 +256,19 @@ app.post("/api/onlyoffice/callback", async (req, res) => {
   });
   res.json({ error: 0 });
 });
+
+if (process.env.NODE_ENV === "production") {
+  const frontendDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../frontend/dist");
+  app.use(express.static(frontendDist));
+  app.use((req, res, next) => {
+    if (req.method !== "GET" || req.path === "/api" || req.path.startsWith("/api/") || req.path === "/socket.io" || req.path.startsWith("/socket.io/")) {
+      return next();
+    }
+    res.sendFile(path.join(frontendDist, "index.html"), error => {
+      if (error) next(error);
+    });
+  });
+}
 
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (error instanceof z.ZodError) return res.status(400).json({ message: "Жіберілген деректер дұрыс емес.", errors: error.issues });

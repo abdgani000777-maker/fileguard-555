@@ -63,6 +63,34 @@ Docker Desktop алғаш рет іске қосылғанда WSL2/виртуа
 
 DOCX/XLSX құжаты ONLYOFFICE ішінде сақталғанда немесе жабылғанда, сақтау callback-ы жаңа нұсқаны FileGuard-қа жазады. Өзгерісті файлдар тізімінде көру үшін бетті жаңартыңыз.
 
+## Render-ге жариялау (тегін демо)
+
+Render-де GitHub репозиторийін таңдап, бір **Web Service** жасаңыз. Root Directory бос қалсын.
+
+- Build Command:
+  ```sh
+  npm run install:all && npm run prisma:generate --prefix backend && npm run build
+  ```
+- Start Command:
+  ```sh
+  npm run prisma:migrate:deploy --prefix backend && npm start --prefix backend
+  ```
+- Instance Type: `Free`
+
+Алдымен Render Postgres дерекқорын құрып, Web Service-пен бір өңірді таңдаңыз. Backend қызметінің Environment бөлімінде:
+
+| Key | Value |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `DATABASE_URL` | Render Postgres-тің **Internal Database URL** мәні |
+| `JWT_SECRET` | Ұзын, кездейсоқ құпия кілт |
+| `ADMIN_CODE` | Тек әкімшіге арналған, кездейсоқ код |
+| `CORS_ORIGIN` | Web Service-тің `https://...onrender.com` мекенжайы |
+| `UPLOAD_DIR` | `uploads` |
+| `MAX_FILE_SIZE_MB` | `50` |
+
+`PORT` мәнін Render өзі береді. Тегін нұсқада сайт бір доменнен frontend пен API-ді бірге ұсынады, бірақ жүктелген файлдар сервис қайта іске қосылғанда, ұйқыдан оянғанда немесе қайта жарияланғанда жоғалуы мүмкін. Render-дің тегін Postgres базасы 30 күннен соң аяқталады. Тұрақты қолдану үшін файлдар мен дерекқорға тұрақты сақтау шешімін таңдаңыз. Render-де ONLYOFFICE құжат серверін тегін іске қосу қарастырылмаған; ONLYOFFICE айнымалыларын қоспасаңыз, құжаттар өңдеусіз/алдын ала қарау режимінде болады.
+
 ## Негізгі теңшелімдер
 
 - Тіркелген ADMIN кодын тек backend `.env` ішінде сақтаңыз.
