@@ -69,7 +69,7 @@ Render-де GitHub репозиторийін таңдап, бір **Web Service
 
 - Build Command:
   ```sh
-  npm run install:all && npm run prisma:generate --prefix backend && npm run build
+  npm install --include=dev --prefix backend && npm install --include=dev --prefix frontend && npm run prisma:generate --prefix backend && npm run build
   ```
 - Start Command:
   ```sh
