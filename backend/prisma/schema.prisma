@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+}
+
+enum AuditResult {
+  SUCCESS
+  DENIED
+  FAILED
+  PENDING
+}
+
+model User {
+  id            String   @id @default(uuid())
+  fullName      String
+  email         String   @unique
+  passwordHash  String
+  role          Role     @default(STUDENT)
+  createdAt     DateTime @default(now())
+  lastLoginAt   DateTime?
+
+  versions      FileVersion[] @relation("VersionUser")
+  permissions   FilePermission[]
+  auditLogs     AuditLog[]
+  notifications Notification[] @relation("NotificationRecipient")
+  sessions      ActiveSession[]
+  locks         DocumentLock[]
+  uploads       File[] @relation("FileOwner")
+}
+
+model File {
+  id             String   @id @default(uuid())
+  originalName   String
+  storedName     String   @unique
+  description    String   @default("")
+  mimeType       String
+  sizeBytes      Int
+  sha256         String
+  ownerId        String
+  status         String   @default("ACTIVE")
+  sharedWithAllStudents Boolean @default(false)
+  defaultCanView Boolean @default(true)
+  defaultCanEdit Boolean @default(false)
+  defaultCanDownload Boolean @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  owner          User     @relation("FileOwner", fields: [ownerId], references: [id])
+  versions       FileVersion[]
+  permissions    FilePermission[]
+  auditLogs      AuditLog[]
+  notifications  Notification[]
+  locks          DocumentLock[]
+}
+
+model FileVersion {
+  id             String   @id @default(uuid())
+  fileId         String
+  version        String
+  storedName     String
+  sha256         String
+  previousSha256 String?
+  sizeBytes      Int
+  action         String
+  description    String   @default("")
+  ipAddress      String?
+  createdAt      DateTime @default(now())
+  userId         String
+
+  file           File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  user           User     @relation("VersionUser", fields: [userId], references: [id])
+}
+
+model FilePermission {
+  id          String   @id @default(uuid())
+  fileId      String
+  userId      String
+  canView     Boolean  @default(true)
+  canEdit     Boolean  @default(false)
+  canDownload Boolean  @default(false)
+  suspended   Boolean  @default(false)
+
+  file        File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([fileId, userId])
+}
+
+model AuditLog {
+  id          String      @id @default(uuid())
+  userId      String?
+  fullName    String
+  email       String
+  role        Role
+  fileId      String?
+  fileName    String?
+  action      String
+  description String      @default("")
+  oldSha256   String?
+  newSha256   String?
+  ipAddress   String?
+  result      AuditResult @default(SUCCESS)
+  createdAt   DateTime    @default(now())
+
+  user        User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  file        File?       @relation(fields: [fileId], references: [id], onDelete: SetNull)
+}
+
+model Notification {
+  id          String   @id @default(uuid())
+  recipientId String
+  fileId      String?
+  title       String
+  message     String
+  read        Boolean  @default(false)
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  recipient   User     @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  file        File?    @relation(fields: [fileId], references: [id], onDelete: SetNull)
+}
+
+model ActiveSession {
+  id        String   @id @default(uuid())
+  userId    String
+  ipAddress String?
+  userAgent String?
+  openedAt  DateTime @default(now())
+  closedAt  DateTime?
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DocumentLock {
+  id        String   @id @default(uuid())
+  fileId    String
+  userId    String
+  token     String   @unique
+  ipAddress String?
+  acquiredAt DateTime @default(now())
+  expiresAt DateTime
+
+  file      File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([fileId])
+}

@@ -1,0 +1,25 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply m-0 bg-slate-50 font-sans text-slate-800 antialiased; }
+  button, a, input, select, textarea { @apply outline-none; }
+  input:not([type="checkbox"]):not([type="file"]), select, textarea { @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-blue-400 focus:ring-2 focus:ring-blue-100; }
+  table { @apply w-full text-left text-sm; }
+  th { @apply border-b border-slate-200 px-3 py-3 text-xs font-semibold uppercase text-slate-500; }
+  td { @apply border-b border-slate-100 px-3 py-3 text-slate-600; }
+}
+@layer components {
+  .page-title { @apply text-2xl font-bold text-navy; }
+  .page-subtitle { @apply mt-1 text-sm text-slate-500; }
+  .card { @apply rounded-2xl border border-slate-100 bg-white p-5 shadow-sm; }
+  .primary { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-navy px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50; }
+  .secondary { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700; }
+  .field { @apply block text-sm font-medium text-slate-700; }
+  .field input, .field select, .field textarea { @apply mt-2; }
+  .error { @apply rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700; }
+  .modal { @apply fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4; }
+  .hash { @apply max-w-[180px] truncate font-mono text-xs; }
+}
