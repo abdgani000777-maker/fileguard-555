@@ -1,0 +1,106 @@
+CREATE TYPE "Role" AS ENUM ('ADMIN', 'STUDENT');
+CREATE TYPE "AuditResult" AS ENUM ('SUCCESS', 'DENIED', 'FAILED');
+
+CREATE TABLE "User" (
+  "id" TEXT PRIMARY KEY,
+  "studentId" TEXT UNIQUE,
+  "fullName" TEXT NOT NULL,
+  "email" TEXT NOT NULL UNIQUE,
+  "passwordHash" TEXT NOT NULL,
+  "role" "Role" NOT NULL DEFAULT 'STUDENT',
+  "active" BOOLEAN NOT NULL DEFAULT true,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "lastLoginAt" TIMESTAMP(3)
+);
+
+CREATE TABLE "File" (
+  "id" TEXT PRIMARY KEY,
+  "originalName" TEXT NOT NULL,
+  "storedName" TEXT NOT NULL UNIQUE,
+  "description" TEXT NOT NULL DEFAULT '',
+  "mimeType" TEXT NOT NULL,
+  "sizeBytes" INTEGER NOT NULL,
+  "sha256" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'INTEGRITY VERIFIED',
+  "ownerId" TEXT NOT NULL REFERENCES "User"("id"),
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL
+);
+
+CREATE TABLE "FileShare" (
+  "id" TEXT PRIMARY KEY,
+  "fileId" TEXT NOT NULL REFERENCES "File"("id") ON DELETE CASCADE,
+  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+  "canEdit" BOOLEAN NOT NULL DEFAULT true,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE ("fileId", "userId")
+);
+
+CREATE TABLE "FileVersion" (
+  "id" TEXT PRIMARY KEY,
+  "fileId" TEXT NOT NULL REFERENCES "File"("id") ON DELETE CASCADE,
+  "userId" TEXT NOT NULL REFERENCES "User"("id"),
+  "version" INTEGER NOT NULL,
+  "storedName" TEXT NOT NULL,
+  "sha256" TEXT NOT NULL,
+  "previousSha256" TEXT,
+  "sizeBytes" INTEGER NOT NULL,
+  "action" TEXT NOT NULL,
+  "description" TEXT NOT NULL DEFAULT '',
+  "ipAddress" TEXT,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE "FileHash" (
+  "id" TEXT PRIMARY KEY,
+  "fileId" TEXT NOT NULL,
+  "sha256" TEXT NOT NULL,
+  "checkedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "status" TEXT NOT NULL
+);
+
+CREATE TABLE "AuditLog" (
+  "id" TEXT PRIMARY KEY,
+  "userId" TEXT REFERENCES "User"("id") ON DELETE SET NULL,
+  "fullName" TEXT NOT NULL,
+  "email" TEXT NOT NULL,
+  "role" "Role" NOT NULL,
+  "fileId" TEXT REFERENCES "File"("id") ON DELETE SET NULL,
+  "fileName" TEXT,
+  "action" TEXT NOT NULL,
+  "description" TEXT NOT NULL DEFAULT '',
+  "oldSha256" TEXT,
+  "newSha256" TEXT,
+  "ipAddress" TEXT,
+  "result" "AuditResult" NOT NULL DEFAULT 'SUCCESS',
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE "Notification" (
+  "id" TEXT PRIMARY KEY,
+  "recipientId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+  "fileId" TEXT REFERENCES "File"("id") ON DELETE SET NULL,
+  "title" TEXT NOT NULL,
+  "message" TEXT NOT NULL,
+  "read" BOOLEAN NOT NULL DEFAULT false,
+  "metadata" JSONB,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE "UserSession" (
+  "id" TEXT PRIMARY KEY,
+  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+  "ipAddress" TEXT,
+  "userAgent" TEXT,
+  "openedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "closedAt" TIMESTAMP(3)
+);
+
+CREATE TABLE "IpLog" (
+  "id" TEXT PRIMARY KEY,
+  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+  "fileId" TEXT REFERENCES "File"("id") ON DELETE SET NULL,
+  "ipAddress" TEXT NOT NULL,
+  "action" TEXT NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

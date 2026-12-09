@@ -16,56 +16,67 @@ enum AuditResult {
   SUCCESS
   DENIED
   FAILED
-  PENDING
 }
 
 model User {
-  id            String   @id @default(uuid())
-  fullName      String
-  email         String   @unique
-  passwordHash  String
-  role          Role     @default(STUDENT)
-  createdAt     DateTime @default(now())
-  lastLoginAt   DateTime?
+  id           String    @id @default(uuid())
+  studentId    String?   @unique
+  fullName     String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(STUDENT)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  lastLoginAt  DateTime?
 
-  versions      FileVersion[] @relation("VersionUser")
-  permissions   FilePermission[]
-  auditLogs     AuditLog[]
-  notifications Notification[] @relation("NotificationRecipient")
-  sessions      ActiveSession[]
-  locks         DocumentLock[]
-  uploads       File[] @relation("FileOwner")
+  ownedFiles      File[]            @relation("FileOwner")
+  versions        FileVersion[]
+  auditLogs       AuditLog[]
+  notifications   Notification[]
+  sessions        UserSession[]
+  ipLogs          IpLog[]
+  receivedShares  FileShare[]       @relation("SharedTo")
 }
 
 model File {
-  id             String   @id @default(uuid())
-  originalName   String
-  storedName     String   @unique
-  description    String   @default("")
-  mimeType       String
-  sizeBytes      Int
-  sha256         String
-  ownerId        String
-  status         String   @default("ACTIVE")
-  sharedWithAllStudents Boolean @default(false)
-  defaultCanView Boolean @default(true)
-  defaultCanEdit Boolean @default(false)
-  defaultCanDownload Boolean @default(false)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id          String   @id @default(uuid())
+  originalName String
+  storedName  String   @unique
+  description String   @default("")
+  mimeType    String
+  sizeBytes   Int
+  sha256      String
+  status      String   @default("INTEGRITY VERIFIED")
+  ownerId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  owner          User     @relation("FileOwner", fields: [ownerId], references: [id])
-  versions       FileVersion[]
-  permissions    FilePermission[]
-  auditLogs      AuditLog[]
-  notifications  Notification[]
-  locks          DocumentLock[]
+  owner       User          @relation("FileOwner", fields: [ownerId], references: [id])
+  versions    FileVersion[]
+  shares      FileShare[]
+  auditLogs   AuditLog[]
+  notifications Notification[]
+  ipLogs      IpLog[]
+}
+
+model FileShare {
+  id        String   @id @default(uuid())
+  fileId    String
+  userId    String
+  canEdit   Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  file      File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  user      User     @relation("SharedTo", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([fileId, userId])
 }
 
 model FileVersion {
   id             String   @id @default(uuid())
   fileId         String
-  version        String
+  userId         String
+  version        Int
   storedName     String
   sha256         String
   previousSha256 String?
@@ -74,25 +85,17 @@ model FileVersion {
   description    String   @default("")
   ipAddress      String?
   createdAt      DateTime @default(now())
-  userId         String
 
   file           File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
-  user           User     @relation("VersionUser", fields: [userId], references: [id])
+  user           User     @relation(fields: [userId], references: [id])
 }
 
-model FilePermission {
-  id          String   @id @default(uuid())
-  fileId      String
-  userId      String
-  canView     Boolean  @default(true)
-  canEdit     Boolean  @default(false)
-  canDownload Boolean  @default(false)
-  suspended   Boolean  @default(false)
-
-  file        File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([fileId, userId])
+model FileHash {
+  id        String   @id @default(uuid())
+  fileId    String
+  sha256    String
+  checkedAt DateTime @default(now())
+  status    String
 }
 
 model AuditLog {
@@ -125,11 +128,11 @@ model Notification {
   metadata    Json?
   createdAt   DateTime @default(now())
 
-  recipient   User     @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  recipient   User     @relation(fields: [recipientId], references: [id], onDelete: Cascade)
   file        File?    @relation(fields: [fileId], references: [id], onDelete: SetNull)
 }
 
-model ActiveSession {
+model UserSession {
   id        String   @id @default(uuid())
   userId    String
   ipAddress String?
@@ -140,17 +143,14 @@ model ActiveSession {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-model DocumentLock {
+model IpLog {
   id        String   @id @default(uuid())
-  fileId    String
   userId    String
-  token     String   @unique
-  ipAddress String?
-  acquiredAt DateTime @default(now())
-  expiresAt DateTime
+  fileId    String?
+  ipAddress String
+  action    String
+  createdAt DateTime @default(now())
 
-  file      File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([fileId])
+  file      File?    @relation(fields: [fileId], references: [id], onDelete: SetNull)
 }

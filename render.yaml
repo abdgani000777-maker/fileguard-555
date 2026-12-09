@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: fim-security
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev --prefix backend && npm install --include=dev --prefix frontend && npm run prisma:generate --prefix backend && npm run build
+    startCommand: npm run prisma:migrate:deploy --prefix backend && npm start --prefix backend
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: NODE_ENV
+        value: production
+      - key: UPLOAD_DIR
+        value: uploads
+      - key: MAX_FILE_SIZE_MB
+        value: 50
